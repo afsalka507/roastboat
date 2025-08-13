@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>🔥 RoastBot - Unique Rude Chatbot</title>
+  <style>
+    html, body {
+      margin: 0; padding: 0; height: 100%;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      overflow: hidden;
+      color: white;
+    }
+    body {
+      background: linear-gradient(-45deg, #1d2b64, #f8cdda, #1d2b64, #f8cdda);
+      background-size: 400% 400%;
+      animation: gradientMove 15s ease infinite;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      transition: background 1s ease;
+    }
+    @keyframes gradientMove {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    .container {
+      width: 90%;
+      max-width: 600px;
+      background: rgba(0,0,0,0.6);
+      border-radius: 15px;
+      padding: 20px;
+      box-shadow: 0 0 15px rgba(255,255,255,0.1);
+    }
+    h1 {
+      margin: 10px 0 20px;
+      font-size: 2em;
+      text-align: center;
+      user-select: none;
+    }
+    select, input[type="text"], button {
+      font-size: 1em;
+      padding: 10px;
+      margin: 10px 5px 10px 0;
+      border: none;
+      border-radius: 8px;
+      outline: none;
+      user-select: none;
+    }
+    select {
+      background-color: #333;
+      color: white;
+      min-width: 150px;
+      cursor: pointer;
+    }
+    input[type="text"] {
+      width: 65%;
+      background-color: #222;
+      color: white;
+    }
+    button {
+      background-color: #ff4d4d;
+      color: white;
+      cursor: pointer;
+      user-select: none;
+      min-width: 60px;
+    }
+    button:hover {
+      background-color: #e03c3c;
+    }
+    .chat-log {
+      background-color: rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 15px;
+      max-height: 300px;
+      overflow-y: auto;
+      margin-top: 15px;
+      font-size: 0.95em;
+      text-align: left;
+      user-select: text;
+    }
+    .user {
+      color: #90ee90;
+      margin-bottom: 5px;
+    }
+    .bot {
+      color: #ffa07a;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container" role="main" aria-label="Rude chatbot interface">
+    <h1>🔥 RoastBot</h1>
+
+    <label for="modeSelect" aria-label="Select roast mode">🧠 Choose Roast Mode:</label>
+    <select id="modeSelect" onchange="changeMode()" aria-live="polite" aria-atomic="true" aria-relevant="all">
+      <option value="1">🥴 Soft Roast</option>
+      <option value="2">😐 Medium Roast</option>
+      <option value="3">💀 Ultra Roast</option>
+    </select>
+
+    <div>
+      <input type="text" id="userInput" placeholder="Say something foolish..." aria-label="User question input" />
+      <button onclick="respond()" aria-label="Send question">Send</button>
+      <button onclick="startListening()" aria-label="Speak your question">🎤</button>
+    </div>
+
+    <div class="chat-log" id="chatLog" aria-live="polite" aria-relevant="additions" tabindex="0"></div>
+  </div>
+
+  <script>
+    // Expanded rude responses per mode
+    const rudeResponses = {
+      1: [
+        "That's a weird question, but okay.",
+        "Really? That's what you're asking?",
+        "Hmm... not the worst I've heard.",
+        "You're trying. It's... cute.",
+        "Did you think before asking that?",
+        "Bless your heart, you tried.",
+        "Well, that’s one way to waste a question.",
+        "Not the brightest, but you have spirit.",
+        "Your questions keep me mildly entertained.",
+        "If ignorance is bliss, you must be ecstatic."
+      ],
+      2: [
+        "Wow. You're proud of that question?",
+        "My circuits just sighed.",
+        "That was a creative way to waste a question.",
+        "You're testing my patience.",
+        "That’s an impressively bad idea.",
+        "You’ve got some nerve asking that.",
+        "I expected better... not from you though.",
+        "Please stop hurting my processing power.",
+        "You might want to rethink your life choices.",
+        "If stupidity was a crime, you’d be guilty."
+      ],
+      3: [
+        "That's the dumbest thing I've heard all year.",
+        "Even my error logs make more sense than that.",
+        "Your question hurt me physically.",
+        "You make a potato look like Einstein.",
+        "You just wasted 10 seconds of the universe.",
+        "If brains were dynamite, you wouldn’t have enough to blow your nose.",
+        "You're like a cloud. When you disappear, it's a beautiful day.",
+        "You bring everyone so much joy… when you leave the room.",
+        "You have something on your chin… no, the third one down.",
+        "Your secrets are safe with me. I never even listen."
+      ]
+    };
+
+    let currentMode = 1;
+
+    // Simple hash function for consistent unique response per question
+    function hashCode(str) {
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        hash = ((hash << 5) - hash) + str.charCodeAt(i);
+        hash |= 0; // Convert to 32bit int
+      }
+      return Math.abs(hash);
+    }
+
+    function getUniqueResponse(question) {
+      const responses = rudeResponses[currentMode];
+      const idx = hashCode(question) % responses.length;
+      return responses[idx];
+    }
+
+    function respond() {
+      const input = document.getElementById('userInput');
+      const chatLog = document.getElementById('chatLog');
+      const question = input.value.trim();
+      if (!question) return;
+
+      // Append user message
+      chatLog.innerHTML += `<div class="user"><strong>You:</strong> ${escapeHtml(question)}</div>`;
+
+      // Get unique rude response
+      const reply = getUniqueResponse(question);
+      chatLog.innerHTML += `<div class="bot"><strong>RoastBot:</strong> ${escapeHtml(reply)}</div>`;
+
+      input.value = '';
+      chatLog.scrollTop = chatLog.scrollHeight;
+      speak(reply);
+    }
+
+    function changeMode() {
+      currentMode = parseInt(document.getElementById('modeSelect').value);
+      const body = document.body;
+
+      if (currentMode === 1) {
+        body.style.background = "linear-gradient(-45deg, #1d2b64, #f8cdda, #1d2b64, #f8cdda)";
+        body.style.animationDuration = "15s";
+      } else if (currentMode === 2) {
+        body.style.background = "linear-gradient(-45deg, #f7971e, #ffd200, #f7971e, #ffd200)";
+        body.style.animationDuration = "10s";
+      } else if (currentMode === 3) {
+        // Softer, smoother red/purple/pink gradient for Ultra Roast
+        body.style.background = "linear-gradient(-45deg, #7b2ff7, #f107a3, #ef5350, #7b2ff7)";
+        body.style.animationDuration = "12s";
+      }
+
+      body.style.backgroundSize = "400% 400%";
+      body.style.animation = `gradientMove ${body.style.animationDuration} ease infinite`;
+    }
+
+    function startListening() {
+      if (!('SpeechRecognition' in window) && !('webkitSpeechRecognition' in window)) {
+        alert('Sorry, your browser does not support Speech Recognition.');
+        return;
+      }
+      const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+      recognition.lang = 'en-US';
+      recognition.interimResults = false;
+
+      recognition.onresult = (event) => {
+        const text = event.results[0][0].transcript;
+        document.getElementById('userInput').value = text;
+        respond();
+      };
+      recognition.onerror = (event) => {
+        alert('Voice input error: ' + event.error);
+      };
+
+      recognition.start();
+    }
+
+    function speak(text) {
+      if (!('speechSynthesis' in window)) return;
+      const utterance = new SpeechSynthesisUtterance(text);
+      const voices = speechSynthesis.getVoices();
+      utterance.voice = voices.find(v => v.lang.startsWith('en')) || null;
+      speechSynthesis.speak(utterance);
+    }
+
+    // Sanitize output to prevent injection
+    function escapeHtml(text) {
+      return text.replace(/[&<>"']/g, (m) => {
+        return ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;'
+        })[m];
+      });
+    }
+
+    document.getElementById('userInput').addEventListener('keypress', e => {
+      if (e.key === 'Enter') respond();
+    });
+
+    // Initialize background & mode on load
+    changeMode();
+  </script>
+
+</body>
+</html>
